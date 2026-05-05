@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SecureVault — Sign Up</title>
+  <meta name="description" content="Create your SecureVault account."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body class="auth-page">
+  <div class="auth-card wide">
+    <div class="auth-logo">
+      <div class="icon">🔐</div>
+      <h1>Create Account</h1>
+      <p>Fill in your details to get started</p>
+    </div>
+
+    <div class="alert" id="alert" role="alert"></div>
+
+    <form id="signupForm" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" placeholder="John Doe" required/>
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="you@example.com" required autocomplete="email"/>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Min 8 chars" required/>
+          <div class="input-hint">Must have uppercase, number &amp; special char.</div>
+        </div>
+        <div class="form-group">
+          <label for="contact_number">Contact Number</label>
+          <input type="tel" id="contact_number" placeholder="+63 912 345 6789" required/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="address">Address</label>
+        <input type="text" id="address" placeholder="123 Main St, City, Country" required/>
+      </div>
+
+      <div class="form-group">
+        <label for="birthdate">Birthdate</label>
+        <input type="date" id="birthdate" required/>
+      </div>
+
+      <hr class="divider"/>
+
+      <div class="form-group">
+        <label for="security_question">Security Question</label>
+        <select id="security_question" required>
+          <option value="" disabled selected>Select a security question…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="security_answer">Security Answer</label>
+        <input type="text" id="security_answer" placeholder="Your answer" required/>
+        <div class="input-hint">This will be used to verify your identity when deleting your account.</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="signupBtn" style="margin-top:8px;">
+        Create Account
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="/" class="link">Sign in</a>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    requireGuest();
+
+    // Load security questions
+    API.get('/api/auth/security-questions').then(data => {
+      const sel = document.getElementById('security_question');
+      (data.questions || []).forEach(q => {
+        const opt = document.createElement('option');
+        opt.value = q; opt.textContent = q;
+        sel.appendChild(opt);
+      });
+    });
+
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn   = document.getElementById('signupBtn');
+      const alert = document.getElementById('alert');
+      setLoading(btn, true);
+
+      const payload = {
+        full_name:         document.getElementById('full_name').value.trim(),
+        email:             document.getElementById('email').value.trim(),
+        password:          document.getElementById('password').value,
+        contact_number:    document.getElementById('contact_number').value.trim(),
+        address:           document.getElementById('address').value.trim(),
+        birthdate:         document.getElementById('birthdate').value,
+        security_question: document.getElementById('security_question').value,
+        security_answer:   document.getElementById('security_answer').value.trim(),
+      };
+
+      const data = await API.post('/api/auth/signup', payload)
+        .catch(() => ({ error: 'Network error. Please try again.' }));
+      setLoading(btn, false);
+
+      if (data.errors) return showAlert(alert, data.errors, 'error');
+      if (data.error)  return showAlert(alert, data.error,  'error');
+      showAlert(alert, data.message + ' Redirecting…', 'success');
+      setTimeout(() => window.location.href = '/', 2000);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SecureVault — Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="icon">🔐</div>
+      <span>SecureVault</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="/dashboard" class="nav-item active" id="navDash">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <a href="/profile" class="nav-item" id="navProfile">
+        <span class="nav-icon">👤</span> My Profile
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div class="avatar" id="sidebar-avatar">?</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;" id="sidebar-name">Loading…</div>
+          <span class="badge" id="sidebar-role"></span>
+        </div>
+      </div>
+      <button class="nav-item" id="logoutBtn" style="color:var(--danger);">
+        <span class="nav-icon">🚪</span> Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-subtitle">Welcome back! Here's an overview of your account.</p>
+    </div>
+
+    <!-- Welcome Banner -->
+    <div class="welcome-banner">
+      <div class="avatar avatar-lg" id="bannerAvatar">?</div>
+      <div class="welcome-text">
+        <h2 id="welcomeName">Hello!</h2>
+        <p id="welcomeSub">You are signed in as a <strong id="welcomeRole">user</strong>.</p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🛡️</div>
+        <div class="stat-label">Account Status</div>
+        <div class="stat-value" style="font-size:18px;color:var(--success);">Active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🔑</div>
+        <div class="stat-label">Role</div>
+        <div class="stat-value" style="font-size:18px;" id="statRole">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-label">Member Since</div>
+        <div class="stat-value" style="font-size:16px;" id="statSince">—</div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Quick Actions</div>
+          <div class="card-subtitle">Manage your account</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="/profile" class="btn btn-primary">
+          <span>👤</span> View &amp; Edit Profile
+        </a>
+        <button class="btn btn-ghost" id="logoutBtn2">
+          <span>🚪</span> Sign Out
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  (async () => {
+    const user = await requireLogin();
+    if (!user) return;
+
+    fillSidebar(user);
+    document.getElementById('bannerAvatar').textContent = initials(user.name);
+    document.getElementById('welcomeName').textContent  = `Hello, ${user.name}! 👋`;
+    document.getElementById('welcomeRole').textContent  = user.role;
+    document.getElementById('statRole').textContent     = user.role.toUpperCase();
+
+    // Fetch full profile for createdAt
+    const pData = await API.get('/api/user/profile');
+    if (pData.user) {
+      document.getElementById('statSince').textContent = formatDateOnly(pData.user.created_at);
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+    document.getElementById('logoutBtn2').addEventListener('click', logout);
+  })();
+</script>
+</body>
+</html>

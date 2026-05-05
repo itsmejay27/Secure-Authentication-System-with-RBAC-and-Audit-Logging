@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SecureVault — My Profile</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="icon">🔐</div>
+      <span>SecureVault</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="/dashboard" class="nav-item">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <a href="/profile" class="nav-item active">
+        <span class="nav-icon">👤</span> My Profile
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div class="avatar" id="sidebar-avatar">?</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;" id="sidebar-name">Loading…</div>
+          <span class="badge" id="sidebar-role"></span>
+        </div>
+      </div>
+      <button class="nav-item" id="logoutBtn" style="color:var(--danger);">
+        <span class="nav-icon">🚪</span> Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title">My Profile</h1>
+      <p class="page-subtitle">View and manage your personal information.</p>
+    </div>
+
+    <!-- Global alert -->
+    <div class="alert" id="mainAlert" role="alert"></div>
+
+    <!-- Profile View -->
+    <div class="card" id="viewCard" style="margin-bottom:20px;">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="avatar avatar-lg" id="profileAvatar">?</div>
+          <div>
+            <div class="card-title" id="profileName">—</div>
+            <div class="card-subtitle" id="profileEmail">—</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="editBtn">✏️ Edit</button>
+      </div>
+
+      <div id="profileFields">
+        <div class="profile-field">
+          <span class="field-label">Contact Number</span>
+          <span class="field-value" id="pContact">—</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Address</span>
+          <span class="field-value" id="pAddress">—</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Birthdate</span>
+          <span class="field-value" id="pBirthdate">—</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Security Question</span>
+          <span class="field-value" id="pQuestion">—</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Role</span>
+          <span class="field-value"><span class="badge" id="pRole">—</span></span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Member Since</span>
+          <span class="field-value" id="pSince">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Form -->
+    <div class="card" id="editCard" style="display:none;margin-bottom:20px;">
+      <div class="card-header">
+        <div class="card-title">Edit Profile</div>
+        <button class="btn btn-ghost btn-sm" id="cancelEdit">Cancel</button>
+      </div>
+      <div class="alert" id="editAlert" role="alert"></div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+        ⚠️ Your current password is required to save any changes.
+      </p>
+      <form id="editForm" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eFullName">Full Name</label>
+            <input type="text" id="eFullName" placeholder="Leave blank to keep current"/>
+          </div>
+          <div class="form-group">
+            <label for="eContact">Contact Number</label>
+            <input type="tel" id="eContact" placeholder="Leave blank to keep current"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="eAddress">Address</label>
+          <input type="text" id="eAddress" placeholder="Leave blank to keep current"/>
+        </div>
+        <div class="form-group">
+          <label for="eBirthdate">Birthdate</label>
+          <input type="date" id="eBirthdate"/>
+        </div>
+        <hr class="divider"/>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eNewPassword">New Password</label>
+            <input type="password" id="eNewPassword" placeholder="Leave blank to keep current"/>
+          </div>
+          <div class="form-group">
+            <label for="eCurrentPassword">Current Password <span style="color:var(--danger)">*</span></label>
+            <input type="password" id="eCurrentPassword" placeholder="Required to save changes" required/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="saveBtn">💾 Save Changes</button>
+      </form>
+    </div>
+
+    <!-- Delete Account -->
+    <div class="card" style="border-color:rgba(255,95,109,0.25);">
+      <div class="card-header">
+        <div>
+          <div class="card-title" style="color:var(--danger);">Danger Zone</div>
+          <div class="card-subtitle">Permanently delete your account</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+        Once deleted, your account is deactivated and cannot be recovered. You will need your password and security answer to confirm.
+      </p>
+      <button class="btn btn-danger btn-sm" id="deleteBtn">🗑️ Delete My Account</button>
+    </div>
+  </main>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-title">⚠️ Confirm Account Deletion</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">
+      This action is irreversible. Enter your credentials to confirm.
+    </p>
+    <div class="alert" id="deleteAlert" role="alert"></div>
+    <form id="deleteForm">
+      <div class="form-group">
+        <label for="dPassword">Current Password</label>
+        <input type="password" id="dPassword" required/>
+      </div>
+      <div class="form-group">
+        <label for="dAnswer">Security Answer</label>
+        <input type="text" id="dAnswer" required/>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn btn-danger" id="confirmDelete">Delete Account</button>
+        <button type="button" class="btn btn-ghost" id="cancelDelete">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  let currentUser = null;
+
+  async function loadProfile() {
+    const data = await API.get('/api/user/profile');
+    if (!data.user) return;
+    const u = data.user;
+    document.getElementById('profileAvatar').textContent = initials(u.full_name);
+    document.getElementById('profileName').textContent   = u.full_name;
+    document.getElementById('profileEmail').textContent  = u.email;
+    document.getElementById('pContact').textContent      = u.contact_number;
+    document.getElementById('pAddress').textContent      = u.address;
+    document.getElementById('pBirthdate').textContent    = formatDateOnly(u.birthdate);
+    document.getElementById('pQuestion').textContent     = u.security_question;
+    document.getElementById('pSince').textContent        = formatDate(u.created_at);
+    const roleEl = document.getElementById('pRole');
+    roleEl.textContent  = u.role.toUpperCase();
+    roleEl.className    = `badge badge-${u.role}`;
+  }
+
+  (async () => {
+    currentUser = await requireLogin();
+    if (!currentUser) return;
+    fillSidebar(currentUser);
+    await loadProfile();
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+  })();
+
+  // Toggle Edit
+  document.getElementById('editBtn').addEventListener('click', () => {
+    document.getElementById('viewCard').style.display = 'none';
+    document.getElementById('editCard').style.display = 'block';
+  });
+  document.getElementById('cancelEdit').addEventListener('click', () => {
+    document.getElementById('editCard').style.display = 'none';
+    document.getElementById('viewCard').style.display = 'block';
+  });
+
+  // Edit Form Submit
+  document.getElementById('editForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn   = document.getElementById('saveBtn');
+    const alert = document.getElementById('editAlert');
+    const mainAlert = document.getElementById('mainAlert');
+    setLoading(btn, true);
+    const payload = {
+      current_password: document.getElementById('eCurrentPassword').value,
+      full_name:        document.getElementById('eFullName').value.trim()    || undefined,
+      contact_number:   document.getElementById('eContact').value.trim()     || undefined,
+      address:          document.getElementById('eAddress').value.trim()     || undefined,
+      birthdate:        document.getElementById('eBirthdate').value          || undefined,
+      new_password:     document.getElementById('eNewPassword').value        || undefined,
+    };
+    const data = await API.put('/api/user/profile', payload)
+      .catch(() => ({ error: 'Network error.' }));
+    setLoading(btn, false);
+    if (data.error) return showAlert(alert, data.error, 'error');
+    showAlert(mainAlert, data.message, 'success');
+    document.getElementById('editCard').style.display = 'none';
+    document.getElementById('viewCard').style.display = 'block';
+    await loadProfile();
+  });
+
+  // Delete Modal
+  document.getElementById('deleteBtn').addEventListener('click', () => {
+    document.getElementById('deleteModal').classList.add('show');
+  });
+  document.getElementById('cancelDelete').addEventListener('click', () => {
+    document.getElementById('deleteModal').classList.remove('show');
+    document.getElementById('deleteForm').reset();
+  });
+  document.getElementById('deleteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn   = document.getElementById('confirmDelete');
+    const alert = document.getElementById('deleteAlert');
+    setLoading(btn, true);
+    const data = await API.delete('/api/user/account', {
+      current_password: document.getElementById('dPassword').value,
+      security_answer:  document.getElementById('dAnswer').value.trim(),
+    }).catch(() => ({ error: 'Network error.' }));
+    setLoading(btn, false);
+    if (data.error) return showAlert(alert, data.error, 'error');
+    showAlert(alert, 'Account deleted. Redirecting…', 'success');
+    setTimeout(() => window.location.href = '/', 2000);
+  });
+</script>
+</body>
+</html>
