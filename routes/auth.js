@@ -14,16 +14,9 @@ const {
   deterministicEncrypt, deterministicDecrypt,
 } = require('../cryptoUtils');
 const { requireAuth } = require('../middleware/auth');
+const { auditLog } = require('../utils/audit');
 
 // ─── Helper: write an audit log row ────────────────────────────────────────
-async function auditLog(conn, { userId, userEmail, action, status, details, ip, ua }) {
-  await conn.execute(
-    `INSERT INTO audit_logs
-       (user_id, user_email, action, status, details, ip_address, user_agent)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [userId || null, userEmail || null, action, status, details || null, ip || null, ua || null]
-  );
-}
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -96,7 +89,7 @@ router.post('/signup', async (req, res) => {
       'SELECT id FROM users WHERE email = ?', [encEmail]
     );
     if (existing.length > 0) {
-      await auditLog(conn, {
+      await auditLog({
         userEmail: email, action: 'REGISTER', status: 'FAILED',
         details: 'Email already in use.', ip, ua,
       });
@@ -125,7 +118,7 @@ router.post('/signup', async (req, res) => {
        encBirthdate, security_question, answerHash]
     );
 
-    await auditLog(conn, {
+    await auditLog({
       userId: result.insertId, userEmail: email,
       action: 'REGISTER', status: 'SUCCESS',
       details: 'User registered successfully.', ip, ua,
@@ -156,7 +149,7 @@ router.post('/login', async (req, res) => {
     );
 
     if (rows.length === 0) {
-      await auditLog(conn, {
+      await auditLog({
         userEmail: email, action: 'LOGIN_FAILED', status: 'FAILED',
         details: 'No account found with this email.', ip, ua,
       });
@@ -167,7 +160,7 @@ router.post('/login', async (req, res) => {
     const valid  = await verifyHash(password, user.password_hash);
 
     if (!valid) {
-      await auditLog(conn, {
+      await auditLog({
         userId: user.id, userEmail: email, action: 'LOGIN_FAILED', status: 'FAILED',
         details: 'Incorrect password.', ip, ua,
       });
@@ -179,7 +172,7 @@ router.post('/login', async (req, res) => {
     }
 
     // Regenerate session to prevent fixation
-    req.session.regenerate((err) => {
+    req.session.regenerate(async (err) => {
       if (err) return res.status(500).json({ error: 'Session error.' });
 
       req.session.user = {
@@ -189,11 +182,15 @@ router.post('/login', async (req, res) => {
         role:  user.role,
       };
 
-      auditLog(conn, {
-        userId: user.id, userEmail: email,
-        action: 'LOGIN_SUCCESS', status: 'SUCCESS',
-        details: `Logged in as ${user.role}.`, ip, ua,
-      }).catch(console.error);
+      try {
+        await auditLog({
+          userId: user.id, userEmail: email,
+          action: 'LOGIN_SUCCESS', status: 'SUCCESS',
+          details: `Logged in as ${user.role}.`, ip, ua,
+        });
+      } catch (e) {
+        console.error('Audit log error:', e);
+      }
 
       conn.release();
       res.json({
@@ -215,7 +212,7 @@ router.post('/logout', requireAuth, async (req, res) => {
   const ua   = req.headers['user-agent'] || '';
   const { id: userId, email } = req.session.user;
   try {
-    await auditLog(conn, {
+    await auditLog({
       userId, userEmail: email,
       action: 'LOGOUT', status: 'SUCCESS',
       details: 'User logged out.', ip, ua,

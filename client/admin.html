@@ -45,8 +45,8 @@
     <div class="alert" id="adminAlert" role="alert"></div>
 
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('usersTab')">Users</button>
-      <button class="tab-btn" onclick="switchTab('logsTab')">Audit Logs</button>
+      <button id="usersTabBtn" class="tab-btn active">Users</button>
+      <button id="logsTabBtn" class="tab-btn">Audit Logs</button>
     </div>
 
     <!-- Users Tab -->
@@ -87,11 +87,11 @@
             <div class="card-title">System Audit Logs</div>
             <div class="card-subtitle">Immutable logs tracking all sensitive actions.</div>
           </div>
-          <button class="btn btn-ghost btn-sm" onclick="loadLogs()">🔄 Refresh</button>
+          <button id="refreshLogsBtn" class="btn btn-ghost btn-sm">🔄 Refresh</button>
         </div>
         
         <div class="filter-bar">
-          <select id="logAction" onchange="loadLogs()">
+          <select id="logAction">
             <option value="">All Actions</option>
             <option value="REGISTER">Register</option>
             <option value="LOGIN_SUCCESS">Login Success</option>
@@ -102,7 +102,7 @@
             <option value="VIEW_LOGS">View Logs</option>
             <option value="ADMIN_ACTION">Admin Action</option>
           </select>
-          <select id="logStatus" onchange="loadLogs()">
+          <select id="logStatus">
             <option value="">All Statuses</option>
             <option value="SUCCESS">Success</option>
             <option value="FAILED">Failed</option>
@@ -143,16 +143,29 @@
     document.getElementById('sidebar-avatar').textContent = initials(currentUser.name);
     
     document.getElementById('logoutBtn').addEventListener('click', logout);
-    
+    document.getElementById('usersTabBtn').addEventListener('click', () => switchTab('usersTab', 'usersTabBtn'));
+    document.getElementById('logsTabBtn').addEventListener('click', () => switchTab('logsTab', 'logsTabBtn'));
+    document.getElementById('refreshLogsBtn').addEventListener('click', loadLogs);
+    document.getElementById('logAction').addEventListener('change', loadLogs);
+    document.getElementById('logStatus').addEventListener('change', loadLogs);
+    document.getElementById('usersTbody').addEventListener('change', async (event) => {
+      if (!event.target.matches('.role-select')) return;
+      await changeRole(parseInt(event.target.dataset.userId, 10), event.target.value);
+    });
+    document.getElementById('usersTbody').addEventListener('click', async (event) => {
+      if (!event.target.matches('.deactivate-btn')) return;
+      await deactivateUser(parseInt(event.target.dataset.userId, 10));
+    });
+
     await loadUsers();
     await loadLogs();
   })();
 
-  function switchTab(tabId) {
+  function switchTab(tabId, buttonId) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(tabId).classList.add('active');
-    event.currentTarget.classList.add('active');
+    document.getElementById(buttonId).classList.add('active');
   }
 
   // ─── Users ──────────────────────────────────────────────────────────────
@@ -171,12 +184,12 @@
         <td><span class="badge ${u.is_active ? 'badge-active' : 'badge-inactive'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
         <td>${formatDate(u.created_at)}</td>
         <td>
-          <select onchange="changeRole(${u.id}, this.value)" style="width:100px;padding:4px 8px;" ${u.id === currentUser.id ? 'disabled' : ''}>
+          <select class="role-select" data-user-id="${u.id}" style="width:100px;padding:4px 8px;" ${u.id === currentUser.id ? 'disabled' : ''}>
             <option value="user" ${u.role === 'user' ? 'selected' : ''}>User</option>
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
           </select>
           ${u.is_active && u.id !== currentUser.id 
-            ? `<button class="btn btn-danger btn-sm" onclick="deactivateUser(${u.id})" style="margin-left:8px;">Deactivate</button>` 
+            ? `<button class="btn btn-danger btn-sm deactivate-btn" data-user-id="${u.id}" style="margin-left:8px;">Deactivate</button>` 
             : ''}
         </td>
       </tr>

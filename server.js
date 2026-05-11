@@ -29,7 +29,7 @@ app.use(helmet({
 // ─── Rate Limiting ─────────────────────────────────────────────────────────
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max:      20,
+  max:      100,  // Increased for development testing
   message:  { error: 'Too many requests from this IP, please try again later.' },
   standardHeaders: true,
   legacyHeaders:   false,

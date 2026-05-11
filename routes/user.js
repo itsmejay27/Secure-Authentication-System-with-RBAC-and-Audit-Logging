@@ -14,18 +14,10 @@ const {
   deterministicDecrypt,
 } = require('../cryptoUtils');
 const { requireAuth } = require('../middleware/auth');
+const { auditLog } = require('../utils/audit');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-}
-
-async function auditLog(conn, { userId, userEmail, action, status, details, ip, ua }) {
-  await conn.execute(
-    `INSERT INTO audit_logs
-       (user_id, user_email, action, status, details, ip_address, user_agent)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [userId || null, userEmail || null, action, status, details || null, ip || null, ua || null]
-  );
 }
 
 // Helper: fetch & decrypt a user row
@@ -82,7 +74,7 @@ router.put('/profile', requireAuth, async (req, res) => {
     const user  = rows[0];
     const valid = await verifyHash(current_password, user.password_hash);
     if (!valid) {
-      await auditLog(conn, {
+      await auditLog({
         userId, userEmail: email,
         action: 'UPDATE_PROFILE', status: 'FAILED',
         details: 'Incorrect current password.', ip, ua,
@@ -132,7 +124,7 @@ router.put('/profile', requireAuth, async (req, res) => {
     // Refresh session name if full_name changed
     if (full_name) req.session.user.name = full_name.trim();
 
-    await auditLog(conn, {
+    await auditLog({
       userId, userEmail: email,
       action: 'UPDATE_PROFILE', status: 'SUCCESS',
       details: `Updated fields: ${updates.map(u => u.split(' ')[0]).join(', ')}.`, ip, ua,
@@ -172,7 +164,7 @@ router.delete('/account', requireAuth, async (req, res) => {
     ]);
 
     if (!pwValid || !ansValid) {
-      await auditLog(conn, {
+      await auditLog({
         userId, userEmail: email,
         action: 'DELETE_ACCOUNT', status: 'FAILED',
         details: 'Verification failed (password or security answer incorrect).', ip, ua,
@@ -183,7 +175,7 @@ router.delete('/account', requireAuth, async (req, res) => {
     // Soft-delete: mark inactive instead of hard delete so audit logs remain intact
     await conn.execute('UPDATE users SET is_active = 0 WHERE id = ?', [userId]);
 
-    await auditLog(conn, {
+    await auditLog({
       userId, userEmail: email,
       action: 'DELETE_ACCOUNT', status: 'SUCCESS',
       details: 'Account deactivated by user.', ip, ua,

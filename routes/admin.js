@@ -16,18 +16,10 @@ const {
 } = require('../cryptoUtils');
 const { requireAuth } = require('../middleware/auth');
 const { requireRole  } = require('../middleware/rbac');
+const { auditLog } = require('../utils/audit');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-}
-
-async function auditLog(conn, { userId, userEmail, action, status, details, ip, ua }) {
-  await conn.execute(
-    `INSERT INTO audit_logs
-       (user_id, user_email, action, status, details, ip_address, user_agent)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [userId || null, userEmail || null, action, status, details || null, ip || null, ua || null]
-  );
 }
 
 // ─── GET /api/admin/users ──────────────────────────────────────────────────
@@ -76,7 +68,7 @@ router.get('/logs', requireAuth, requireRole('admin'), async (req, res) => {
 
     const [logs] = await conn.execute(sql, args);
 
-    await auditLog(conn, {
+    await auditLog({
       userId: req.session.user.id, userEmail: req.session.user.email,
       action: 'VIEW_LOGS', status: 'SUCCESS',
       details: `Admin viewed audit logs. Filters: action=${action||'all'}, status=${status||'all'}`,
@@ -112,7 +104,7 @@ router.put('/users/:id/role', requireAuth, requireRole('admin'), async (req, res
 
     await conn.execute('UPDATE users SET role = ? WHERE id = ?', [role, targetId]);
 
-    await auditLog(conn, {
+    await auditLog({
       userId: req.session.user.id, userEmail: req.session.user.email,
       action: 'ADMIN_ACTION', status: 'SUCCESS',
       details: `Changed user #${targetId} role to "${role}".`, ip, ua,
@@ -139,7 +131,7 @@ router.delete('/users/:id', requireAuth, requireRole('admin'), async (req, res) 
 
     await conn.execute('UPDATE users SET is_active = 0 WHERE id = ?', [targetId]);
 
-    await auditLog(conn, {
+    await auditLog({
       userId: req.session.user.id, userEmail: req.session.user.email,
       action: 'ADMIN_ACTION', status: 'SUCCESS',
       details: `Admin deactivated user #${targetId}.`, ip, ua,
